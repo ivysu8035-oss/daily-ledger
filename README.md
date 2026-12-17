@@ -35,9 +35,9 @@ python -m http.server 8080
 2. 建立一個新的 **Public** repository，例如 `daily-ledger`。
 3. 將本資料夾內所有檔案上傳至 repository 根目錄。
 4. 到 repository 的 **Settings → Pages**。
-5. 在 **Build and deployment** 選擇 **Deploy from a branch**。
-6. Branch 選 `main`，資料夾選 `/ (root)`，按 Save。
-7. 等待 GitHub Pages 發布完成後，使用頁面顯示的 `https://<帳號>.github.io/daily-ledger/` 網址開啟。
+5. 在 **Build and deployment** 的 Source 選 **Deploy from a branch**。
+6. Branch 選 `main`，資料夾選 `/ (root)`，按 **Save**。
+7. GitHub Pages 發布後，網站網址為 `https://ivysu8035-oss.github.io/daily-ledger/`。
 8. 先在線上開啟一次，等頁面載入完成及 Service Worker 安裝後，再測試離線。
 
 GitHub Pages 免費方案適用於公開 repository；因此原始程式碼會公開。使用者的記帳內容不會被程式上傳到 GitHub，而是保存在各自瀏覽器的 IndexedDB。GitHub Pages 本身仍會依其政策處理網站存取紀錄。
