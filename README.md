@@ -34,13 +34,17 @@ python -m http.server 8080
 1. 建立 GitHub 帳號。
 2. 建立一個新的 **Public** repository，例如 `daily-ledger`。
 3. 將本資料夾內所有檔案上傳至 repository 根目錄。
-4. 到 repository 的 **Settings → Pages**。
-5. 在 **Build and deployment** 的 Source 選 **Deploy from a branch**。
-6. Branch 選 `main`，資料夾選 `/ (root)`，按 **Save**。
-7. GitHub Pages 發布後，網站網址為 `https://ivysu8035-oss.github.io/daily-ledger/`。
-8. 先在線上開啟一次，等頁面載入完成及 Service Worker 安裝後，再測試離線。
+4. GitHub Actions 會在每次推送到 `main` 後，自動把網站必要檔案發布到 `gh-pages` 分支。
+5. 到 repository 的 **Settings → Pages**。
+6. 在 **Build and deployment** 的 Source 選 **Deploy from a branch**。
+7. Branch 選 `gh-pages`，資料夾選 `/ (root)`，按 **Save**。
+8. GitHub Pages 發布後，網站網址為 `https://ivysu8035-oss.github.io/daily-ledger/`。
+9. 先在線上開啟一次，等頁面載入完成及 Service Worker 安裝後，再測試離線。
 
 GitHub Pages 免費方案適用於公開 repository；因此原始程式碼會公開。使用者的記帳內容不會被程式上傳到 GitHub，而是保存在各自瀏覽器的 IndexedDB。GitHub Pages 本身仍會依其政策處理網站存取紀錄。
+
+## GitHub Actions 自動部署
+工作流程位於 `.github/workflows/deploy-pages.yml`。每次推送至 `main` 或手動執行工作流程時，會將 `index.html`、PWA manifest、Service Worker 與圖示整理至 `dist/`，並發布到 `gh-pages` 分支。請在 Pages 設定中選取 `gh-pages`／`(root)` 作為發布來源。
 
 ## 離線使用
 - 首次載入網站需要網路，讓瀏覽器下載程式並安裝 Service Worker。
