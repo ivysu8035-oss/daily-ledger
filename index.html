@@ -138,6 +138,7 @@
     <form id="transactionForm">
       <div class="type-switch"><button type="button" class="active" data-type="expense">支出</button><button type="button" data-type="income">收入</button></div>
       <div class="voice-panel"><div class="setting-actions"><button class="btn soft" type="button" id="voiceStart">🎙️ 語音輸入</button><button class="btn small" type="button" id="voiceStop" disabled>停止</button></div><div class="voice-status" id="voiceStatus" aria-live="polite">點選「語音輸入」，說出例如「今天午餐 120 元」。辨識後會先填入草稿，請確認再儲存。</div><p>語音辨識需允許麥克風，並視瀏覽器而定可能使用線上語音服務；離線時不保證可辨識。</p></div>
+      <div class="voice-panel"><div class="setting-actions"><button class="btn soft" type="button" id="voiceStart">🎙️ 語音輸入</button><button class="btn small" type="button" id="voiceStop" disabled>停止</button></div><div class="voice-status" id="voiceStatus" aria-live="polite">點選「語音輸入」，說出例如「今天午餐 120 元」。辨識後會先填入草稿，請確認再儲存。</div><p>語音辨識需允許麥克風，並視瀏覽器而定可能使用線上語音服務；離線時不保證可辨識。</p></div>
       <input type="hidden" id="recordId">
       <div class="form-grid">
         <div class="field"><label for="recordDate">日期</label><input class="control" type="date" id="recordDate" required></div>
@@ -200,9 +201,46 @@
   function categoriesFor(type){return settings.categories?.[type]?.length?settings.categories[type]:DEFAULT_CATEGORIES[type]}
   function populateCategories(type,selected){const s=$('recordCategory');s.innerHTML=categoriesFor(type).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if(selected&&!categoriesFor(type).includes(selected)){const opt=document.createElement('option');opt.value=selected;opt.textContent=selected;s.append(opt)}if(selected)s.value=selected;else if(s.options.length)s.selectedIndex=0}
   function setType(type){currentType=type;document.querySelectorAll('.type-switch button').forEach(b=>b.classList.toggle('active',b.dataset.type===type));populateCategories(type)}
-  function openForm(record=null){$('voiceStatus').textContent='點選「語音輸入」，說出例如「今天午餐 120 元」。辨識後會先填入草稿，請確認再儲存。';$('transactionForm').reset();$('recordId').value=record?.id??'';$('recordDate').value=record?.date||dateISO();$('recordItem').value=record?.item||'';$('recordAmount').value=record?.amount??'';$('dialogTitle').textContent=record?'修改紀錄':'新增一筆紀錄';setType(record?.type||'expense');if(record)populateCategories(record.type,record.category);$('transactionDialog').showModal();setTimeout(()=>$('recordItem').focus(),60)}
+  function openForm(record=null){$('voiceStatus').textContent='點選「語音輸入」，說出例如「今天午餐 120 元」。辨識後會先填入草稿，請確認再儲存。';$('voiceStatus').textContent='點選「語音輸入」，說出例如「今天午餐 120 元」。辨識後會先填入草稿，請確認再儲存。';$('transactionForm').reset();$('recordId').value=record?.id??'';$('recordDate').value=record?.date||dateISO();$('recordItem').value=record?.item||'';$('recordAmount').value=record?.amount??'';$('dialogTitle').textContent=record?'修改紀錄':'新增一筆紀錄';setType(record?.type||'expense');if(record)populateCategories(record.type,record.category);$('transactionDialog').showModal();setTimeout(()=>$('recordItem').focus(),60)}
   async function saveForm(e){e.preventDefault();const item=$('recordItem').value.trim(),amount=Number($('recordAmount').value),date=$('recordDate').value,category=$('recordCategory').value;if(!item||!date||!Number.isFinite(amount)||amount<=0){toast('請確認項目、日期及金額');return}const id=$('recordId').value;const existing=id?records.find(r=>r.id===Number(id)):null;const record={...(existing||{}),type:currentType,date,item,category,amount:Math.round(amount),updatedAt:new Date().toISOString()};if(!existing)record.createdAt=record.updatedAt;try{await saveRecord(record);$('transactionDialog').close();await reload();toast(existing?'紀錄已更新':'已新增一筆紀錄')}catch(err){console.error(err);toast('儲存失敗，請檢查瀏覽器儲存空間')}}
   async function editOrDelete(e){const edit=e.target.closest('[data-edit]');const del=e.target.closest('[data-delete]');if(edit){const r=records.find(x=>x.id===Number(edit.dataset.edit));if(r)openForm(r)}if(del){const r=records.find(x=>x.id===Number(del.dataset.delete));if(r&&confirm(`確定刪除「${r.item}」這筆紀錄嗎？`)){await deleteRecord(r.id);await reload();toast('紀錄已刪除')}}}
+  function inferVoiceCategory(text,type){
+    const rules=type==='income'?[[/薪水|薪資|月薪|工資/,'薪資'],[/獎金|年終|紅包/,'獎金'],[/股息|利息|股票|投資/,'投資收入'],[/兼職|接案|外快|打工/,'兼職收入']]:[[/早餐|午餐|晚餐|宵夜|咖啡|飲料|便當|餐|吃/,'飲食'],[/捷運|公車|計程車|高鐵|火車|加油|停車|交通/,'交通'],[/房租|租金|房貸|水電|瓦斯/,'居住'],[/衣服|鞋|網購|購物|買了|購買/,'購物'],[/電影|遊戲|唱歌|旅遊|娛樂/,'娛樂'],[/看診|藥|醫院|診所|醫療/,'醫療'],[/書|課程|學費|教育/,'教育'],[/衛生紙|洗衣|清潔|日用品/,'生活用品']];
+    for(const rule of rules)if(rule[0].test(text)&&categoriesFor(type).includes(rule[1]))return rule[1];
+    const fallback=type==='income'?'其他收入':'其他支出';
+    return categoriesFor(type).includes(fallback)?fallback:categoriesFor(type)[0];
+  }
+  function parseVoiceDraft(transcript){
+    const raw=String(transcript||'').trim();
+    const match=raw.match(/(?:NT\\$|新台幣|台幣)?\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(?:元|塊錢|塊)?/);
+    const amount=match?Number(match[1].replace(/,/g,'')):null;
+    const type=/收到|薪水|薪資|入帳|收入|賺了|獎金|退款|股息|利息/.test(raw)?'income':'expense';
+    let item=raw.replace(/今天|昨天|前天|剛剛|我|幫我|記一下|記帳|新增|收入|支出|收到|賺了|花了|花|買了|買|付了|付|共|總共|一共/g,' ')
+      .replace(/(?:NT\\$|新台幣|台幣)?\\s*[0-9][0-9,]*(?:\\.[0-9]+)?\\s*(?:元|塊錢|塊)?/g,' ')
+      .replace(/[，。,.、！!？?]/g,' ').replace(/\\s+/g,' ').trim();
+    if(!item)item=type==='income'?'收入':'支出';
+    return {type,item,amount,category:inferVoiceCategory(raw,type)};
+  }
+  function startVoiceInput(){
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Speech){$('voiceStatus').textContent='此瀏覽器不支援語音辨識，請改用 Chrome 或 Edge，或直接輸入文字。';return}
+    try{
+      speechRecognition=new Speech();speechRecognition.lang='zh-TW';speechRecognition.continuous=false;speechRecognition.interimResults=false;
+      $('voiceStart').disabled=true;$('voiceStop').disabled=false;$('voiceStatus').textContent='正在聆聽，請清楚說出項目與金額…';
+      speechRecognition.onresult=e=>{
+        const transcript=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:'';
+        const draft=parseVoiceDraft(transcript);setType(draft.type);$('recordItem').value=draft.item;
+        if(draft.amount!==null&&Number.isFinite(draft.amount)&&draft.amount>0)$('recordAmount').value=Math.round(draft.amount);
+        populateCategories(draft.type,draft.category);
+        $('voiceStatus').textContent='辨識內容：「'+transcript+'」｜已填入待確認草稿。請檢查項目、金額及類別後，再自行按「儲存紀錄」。';
+        if(draft.amount===null)$('voiceStatus').textContent+='（未辨識到金額，請自行補填。）';
+      };
+      speechRecognition.onerror=e=>{$('voiceStatus').textContent=e.error==='not-allowed'?'麥克風權限未開啟，請在瀏覽器網站設定中允許麥克風。':'語音辨識發生問題：'+(e.error||'請再試一次')};
+      speechRecognition.onend=()=>{$('voiceStart').disabled=false;$('voiceStop').disabled=true;speechRecognition=null};
+      speechRecognition.start();
+    }catch(err){$('voiceStart').disabled=false;$('voiceStop').disabled=true;$('voiceStatus').textContent='無法啟動麥克風，請確認網站使用 HTTPS 且已允許麥克風。'}
+  }
+  function stopVoiceInput(){if(speechRecognition)try{speechRecognition.stop()}catch(e){}}
   async function saveGoal(e){e.preventDefault();const v=Number($('goalInput').value);if(!Number.isFinite(v)||v<=0){toast('請輸入大於 0 的目標金額');return}settings.goalAmount=Math.round(v);await putSetting('goalAmount',settings.goalAmount);renderAll();toast('存款目標已更新')}
   function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   function exportJSON(){const payload={app:'日日記帳',schemaVersion:1,exportedAt:new Date().toISOString(),settings,records:records.slice().sort((a,b)=>a.date.localeCompare(b.date))};download(`日日記帳備份_${dateISO()}.json`,JSON.stringify(payload,null,2),'application/json;charset=utf-8');toast('JSON 備份已下載')}
@@ -221,7 +259,7 @@
   ['headerAdd','welcomeAdd','recordsAdd','mobileAdd'].forEach(id=>$(id).addEventListener('click',()=>openForm()));
   $('closeDialog').addEventListener('click',()=>$('transactionDialog').close());$('cancelDialog').addEventListener('click',()=>$('transactionDialog').close());$('transactionForm').addEventListener('submit',saveForm);document.querySelectorAll('.type-switch button').forEach(b=>b.addEventListener('click',()=>setType(b.dataset.type)));
   ['searchInput','typeFilter','categoryFilter','dateFrom','dateTo'].forEach(id=>$(id).addEventListener('input',renderRecords));$('clearFilters').addEventListener('click',()=>{['searchInput','dateFrom','dateTo'].forEach(id=>$(id).value='');$('typeFilter').value='all';$('categoryFilter').value='all';renderRecords()});$('analysisMonth').addEventListener('change',renderAnalytics);$('goalForm').addEventListener('submit',saveGoal);
-  $('addCategoryBtn').addEventListener('click',addCategory);$('newCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCategory()}});$('exportJson').addEventListener('click',exportJSON);$('exportCsv').addEventListener('click',exportCSV);$('importJsonBtn').addEventListener('click',()=>$('importJsonFile').click());$('importCsvBtn').addEventListener('click',()=>$('importCsvFile').click());$('importJsonFile').addEventListener('change',e=>{if(e.target.files[0])importJSONFile(e.target.files[0]);e.target.value=''});$('importCsvFile').addEventListener('change',e=>{if(e.target.files[0])importCSVFile(e.target.files[0]);e.target.value=''});$('clearAll').addEventListener('click',clearAll);
+  $('addCategoryBtn').addEventListener('click',addCategory);$('voiceStart').addEventListener('click',startVoiceInput);$('voiceStop').addEventListener('click',stopVoiceInput);$('newCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCategory()}});$('exportJson').addEventListener('click',exportJSON);$('exportCsv').addEventListener('click',exportCSV);$('importJsonBtn').addEventListener('click',()=>$('importJsonFile').click());$('importCsvBtn').addEventListener('click',()=>$('importCsvFile').click());$('importJsonFile').addEventListener('change',e=>{if(e.target.files[0])importJSONFile(e.target.files[0]);e.target.value=''});$('importCsvFile').addEventListener('change',e=>{if(e.target.files[0])importCSVFile(e.target.files[0]);e.target.value=''});$('clearAll').addEventListener('click',clearAll);
   init();
 })();
 </script>
