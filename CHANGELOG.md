@@ -1,10 +1,15 @@
-# 更新紀錄
+# Changelog
 
-## v1.0.0 — 2026-12-17
-- 首個公開部署候選版本。
-- 支援收入／支出新增、修改、刪除。
-- 支援每月結餘、累積結餘估算與存款目標進度。
-- 支援近 6 個月收支長條圖、收入／支出分類圖與累積趨勢圖。
-- 支援關鍵字、類型、類別與日期區間查詢。
-- 支援 JSON 備份還原及 CSV 匯入匯出。
-- 使用 IndexedDB 本機儲存及 Service Worker 離線快取。
+## 1.2.0 - 2027-01-01
+- Improve voice bookkeeping date parsing for relative and explicit dates.
+- Support common Chinese-number amounts and custom category matching.
+- Prevent date numerals from being mistaken for transaction amounts.
+- Improve Service Worker cache versioning and offline navigation fallback.
+- Preserve the existing IndexedDB database and record schema.
+
+## 1.1.0
+- Add income and expense category management.
+- Add speech-recognition draft entry for transaction details.
+
+## 1.0.0
+- Initial offline-first PWA with local IndexedDB bookkeeping, savings goals, charts, filters and import/export.
